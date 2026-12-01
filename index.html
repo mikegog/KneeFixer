@@ -131,7 +131,8 @@ const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
 const monday=d=>{const m=new Date(d);m.setHours(12,0,0,0);m.setDate(m.getDate()-((m.getDay()+6)%7));return m};
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
-const now=()=>new Date();
+const shifted=()=>new Date().getHours()<(S.dayStart!=null?S.dayStart:4);
+const now=()=>{const d=new Date();if(shifted())d.setDate(d.getDate()-1);return d};
 const D=()=>iso(now());
 const fmtD=s=>{const p=s.split('-');return `${+p[2]}.${+p[1]}.`};
 if(!S.start)S.start=iso(monday(now()));
@@ -161,7 +162,7 @@ const EX={
   clam:{n:'Clamshell mit Band',c:'Seitenlage, Knie gebeugt, Band über den Knien, oberes Knie öffnen.',r:'15',side:1,rest:60},
   pogo:{n:'Pogo-Hüpfer',c:'Kleine, federnde Sprünge auf den Fußballen. Erst beidbeinig, später einbeinig.',r:'20',rest:60},
   spanish:{n:'Spanish Squat',c:'Dickes Band an Tischbein oder Türanker, hinter beiden Knien. Schienbeine senkrecht, nach hinten lehnen, bis 60–90° absitzen.',time:45,sets:5,rest:90},
-  wall1:{n:'Einbeiniger Wandsitz',c:'Alternative: ein Bein leicht nach vorn gestreckt, später Hantel auf dem Oberschenkel.',time:30,sets:3,side:1,rest:60},
+  wall1:{n:'Einbeiniger Wandsitz',c:'Alternative: ein Bein leicht nach vorn gestreckt, später Hantel auf dem Oberschenkel. Der Timer wechselt links und rechts mit 45 s Pause.',time:30,sets:3,side:1,rest:45},
   bike:{n:'Rad oder Schwimmen',c:'Locker in Zone 2. Sattel hoch genug, dass das Knie nicht tief beugt.',fixed:'30–45 min',sets:1,rest:0},
   mob:{n:'Mobility',c:'World’s Greatest Stretch, Hüftbeuger, Quadrizeps, Wade sanft auf flacher Stufe statt steilem Keil.',fixed:'5–10 min',sets:1,rest:0}
 };
@@ -264,7 +265,7 @@ function sessionHTML(key,lead){
     const e=EX[id],k=`${d}|${key}|${id}`,a=S.done[k]||[],n=nsets(id,p);
     tot+=n;don+=a.slice(0,n).filter(Boolean).length;
     const circles=Array.from({length:n},(_,i)=>`<button class="set${a[i]?' on':''}" data-k="${k}" data-i="${i}" data-id="${id}" aria-pressed="${!!a[i]}" aria-label="${e.n} Satz ${i+1}">${a[i]?'✓':i+1}</button>`).join('');
-    const tb=e.time?`<button class="btn" data-time="${id}" data-k="${k}">Start ${e.time} s</button>`:'';
+    const tb=e.time?`<button class="btn" data-time="${id}" data-k="${k}">Timer starten</button>`:'';
     return `<article class="card"><div class="exh"><h3>${e.n}</h3><span class="rx">${rx(id,p)}</span></div><p class="cue">${e.c}</p>${hint(id,d,p)}<div class="sets" style="margin-top:12px">${circles}${tb}</div>${trackHTML(id,d)}</article>`;
   }).join('');
   const note=key==='I'?'Spanish Squat ist die Hauptübung, der Wandsitz die Alternative. Geht auch täglich und morgens.':NOTE[p];
@@ -338,6 +339,7 @@ function rulesHTML(){
   <li><b>Knieübung zuletzt über 3/10:</b> Gewicht bleibt gleich, keine Steigerung.</li>
   <li><b>Zwei gute Einheiten in Folge, alle Sätze, Morgenwerte stabil:</b> Hinweis zum Steigern.</li>
   <li><b>Phasenwechsel (Woche 4 und 8):</b> Hinweis zum Zurückstellen, wenn die Vorwoche nicht stabil war.</li></ul></section>
+  <section class="card"><h2>Tageswechsel</h2><p class="cue">Bis zu dieser Uhrzeit zählt alles noch zum Vortag, praktisch für spätes Training.</p><select id="dayStart" aria-label="Tageswechsel">${[0,1,2,3,4,5,6].map(h=>`<option value="${h}"${(S.dayStart!=null?S.dayStart:4)===h?' selected':''}>${h}:00 Uhr</option>`).join('')}</select></section>
   <section class="card"><h2>Phasen</h2><ul class="rules">
   <li><b>Woche 1–3, Gewöhnung:</b> 3 × 12–15, leichtes Gewicht.</li>
   <li><b>Woche 4–7, Aufbau:</b> 3–4 × 10–15. Goblet Squat wird zum Split Squat mit 2 × 7,5 kg.</li>
@@ -355,8 +357,9 @@ function render(){
   if(S.tab==='heute'){
     const k=todayKey(),dn=DAYS[now().getDay()];
     h=morningHTML()+phaseBanner();
-    if(k==='P')h+=`<section class="card"><p class="today">${dn} · Woche ${w}</p><h2>Pause</h2><p class="cue" style="margin-bottom:0">Heute ruht das Knie. Ein Spaziergang ist okay.</p></section>`;
-    else h+=sessionHTML(k,`<p class="today">Heute, ${dn} · Woche ${w}</p>`);
+    const sh=shifted()?` (bis ${S.dayStart!=null?S.dayStart:4}:00 Uhr)`:'';
+    if(k==='P')h+=`<section class="card"><p class="today">${dn}${sh} · Woche ${w}</p><h2>Pause</h2><p class="cue" style="margin-bottom:0">Heute ruht das Knie. Ein Spaziergang ist okay.</p></section>`;
+    else h+=sessionHTML(k,`<p class="today">Heute, ${dn}${sh} · Woche ${w}</p>`);
     h+=otherHTML();
   }else if(S.tab==='lauf')h=runHTML();
   else if(S.tab==='verlauf')h=verlaufHTML();
@@ -406,6 +409,7 @@ view.addEventListener('input',ev=>{
 });
 view.addEventListener('change',ev=>{
   const t=ev.target,d=D();
+  if(t.id==='dayStart'){S.dayStart=+t.value;save();render();return}
   if(t.id==='imp'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x||typeof x!=='object'||!x.start||!x.done)throw 0;S=Object.assign({done:{},runs:{},crit:[],morning:{},ex:{},other:{},lastKg:{}},x);S.tab='regeln';save();render();document.getElementById('impMsg').textContent='Backup geladen.'}catch(e){document.getElementById('impMsg').textContent='Die Datei ist kein gültiges Knie-Plan-Backup.'}};r.readAsText(t.files[0]);return}
   if(t.dataset.morning){S.morning[d]=Object.assign({},S.morning[d],{[t.dataset.morning]:+t.value});save();render();return}
   if(t.dataset.exp){setEx(d,t.dataset.exp,{p:+t.value});render();return}
@@ -423,11 +427,19 @@ view.addEventListener('click',ev=>{
     return;
   }
   if(t.dataset.time){
-    const id=t.dataset.time,e=EX[id],k=t.dataset.k;
-    startSeq([
-      {l:e.side?`${e.n} · ein Bein`:e.n,s:e.time,done:()=>{if(!e.side){const a=S.done[k]||[],n=nsets(id,phase(week()));for(let i=0;i<n;i++){if(!a[i]){tickSet(k,i,true);break}}render()}}},
-      {l:e.side?'Pause · dann anderes Bein':`Pause · ${e.n}`,s:e.rest}
-    ]);
+    const id=t.dataset.time,e=EX[id],k=t.dataset.k,n=nsets(id,phase(week())),a=S.done[k]||[],q=[];
+    let first=true;
+    for(let i=0;i<n;i++){
+      if(a[i])continue;
+      const legs=e.side?['links','rechts']:[null];
+      legs.forEach((leg,li)=>{
+        if(!first)q.push({l:leg?`Pause · gleich ${leg}`:`Pause · gleich Satz ${i+1}/${n}`,s:e.rest});
+        first=false;
+        const last=li===legs.length-1;
+        q.push({l:`${e.n} · Satz ${i+1}/${n}${leg?' · '+leg:''}`,s:e.time,done:last?()=>{tickSet(k,i,true);render()}:null});
+      });
+    }
+    if(q.length)startSeq(q);
     return;
   }
   if(t.dataset.loc){const id=t.dataset.id,x=exE(d,id);setEx(d,id,{loc:x.loc===t.dataset.loc?null:t.dataset.loc});render();return}

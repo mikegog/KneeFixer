@@ -1,6 +1,6 @@
 // Bei jeder Änderung an index.html die Versionsnummer erhöhen,
 // damit das Handy die neue Version lädt.
-const CACHE = 'knie-plan-v1';
+const CACHE = 'knie-plan-v3';
 const FILES = [
   './',
   './index.html',
